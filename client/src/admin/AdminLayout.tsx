@@ -29,12 +29,7 @@ export function AdminLayout({ role, email }: AdminLayoutProps) {
         <NavLink to="/admin/series">Series</NavLink>
         <NavLink to="/admin/categories">Categories</NavLink>
         <NavLink to="/admin/media">Media</NavLink>
-        <NavLink to="/admin/hero">Hero</NavLink>
-        <NavLink to="/admin/featured">Featured</NavLink>
-        <NavLink to="/admin/pages">Pages &amp; Socials</NavLink>
-        <NavLink to="/admin/analytics">Analytics</NavLink>
         {role === 'admin' && <NavLink to="/admin/users">Users</NavLink>}
-        {role === 'admin' && <NavLink to="/admin/settings">Settings &amp; SEO</NavLink>}
         <NavLink to="/admin/profile">Profile</NavLink>
 
         <div style={{ marginTop: 'auto', paddingTop: '1rem', display: 'grid', gap: '0.5rem' }}>

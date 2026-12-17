@@ -83,10 +83,6 @@ export default function AdminRouter() {
           path="users"
           element={role === 'admin' ? <AdminUsersPage token={token} /> : <Navigate to="/admin" replace />}
         />
-        <Route
-          path="settings"
-          element={role === 'admin' ? <AdminSettingsPage token={token} /> : <Navigate to="/admin" replace />}
-        />
       </Route>
     </Routes>
   )

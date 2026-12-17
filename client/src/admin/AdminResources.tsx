@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { adminFetch, type Category, type Resource, type ResourceStep, type Series } from '../lib/api'
+import { adminFetch, supabase, type Category, type Resource, type ResourceStep, type Series } from '../lib/api'
 import { Loader } from '../components/Loader'
 import { SeoHead } from '../components/SeoHead'
 import { useUnsavedChanges } from './useUnsavedChanges'
@@ -192,6 +192,7 @@ export function AdminResourceEditor({ token }: { token: string }) {
     cover_url: '',
     external_url: '',
     download_url: '',
+    carousel_images: [] as string[],
     published: false,
     steps: [] as ResourceStep[]
   })
@@ -220,6 +221,9 @@ export function AdminResourceEditor({ token }: { token: string }) {
             series_id: r.series_id || '',
             day_number: r.day_number ? String(r.day_number) : '',
             cover_url: r.cover_url || '',
+            carousel_images: Array.isArray((r as Resource & { carousel_images?: string[] }).carousel_images)
+              ? (r as Resource & { carousel_images?: string[] }).carousel_images!
+              : [],
             external_url: r.external_url || '',
             download_url: r.download_url || '',
             published: r.published,
@@ -249,6 +253,7 @@ export function AdminResourceEditor({ token }: { token: string }) {
         series_id: form.series_id || null,
         day_number: form.day_number ? Number(form.day_number) : null,
         cover_url: form.cover_url || null,
+        carousel_images: form.carousel_images,
         external_url: form.external_url || null,
         download_url: form.download_url || null
       }
@@ -328,79 +333,182 @@ export function AdminResourceEditor({ token }: { token: string }) {
         </label>
 
         <label className="field">
-          Slug (leave blank to auto-generate)
-          <input className="input" value={form.slug} onChange={(e) => update('slug', e.target.value)} />
-        </label>
-
-        <label className="field">
-          Summary
-          <textarea className="textarea" value={form.summary} onChange={(e) => update('summary', e.target.value)} />
-        </label>
-
-        <label className="field">
-          Body (HTML)
-          <textarea className="textarea" style={{ minHeight: '160px' }} value={form.body} onChange={(e) => update('body', e.target.value)} />
-        </label>
-
-        <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-          <label className="field">
-            Cover Image URL
-            <input className="input" value={form.cover_url} onChange={(e) => update('cover_url', e.target.value)} />
-          </label>
-          <label className="field">
-            External Link URL
-            <input className="input" value={form.external_url} onChange={(e) => update('external_url', e.target.value)} />
-          </label>
-          <label className="field">
-            Download URL
-            <input className="input" value={form.download_url} onChange={(e) => update('download_url', e.target.value)} />
-          </label>
-        </div>
-
-        <div>
-          <div className="keys" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <strong>Steps</strong>
-            <button
-              type="button"
-              className="key sm"
-              onClick={() => update('steps', [...form.steps, { title: '', detail: '' }])}
-            >
-              + Add step
-            </button>
-          </div>
-          {form.steps.map((step, idx) => (
-            <div key={idx} className="card" style={{ marginBottom: '0.65rem', display: 'grid', gap: '0.5rem' }}>
-              <input
-                className="input"
-                placeholder={`Step ${idx + 1} title`}
-                value={step.title}
-                onChange={(e) => {
-                  const next = [...form.steps]
-                  next[idx] = { ...next[idx], title: e.target.value }
-                  update('steps', next)
-                }}
-              />
-              <textarea
-                className="textarea"
-                placeholder="Step detail"
-                value={step.detail}
-                onChange={(e) => {
-                  const next = [...form.steps]
-                  next[idx] = { ...next[idx], detail: e.target.value }
-                  update('steps', next)
-                }}
-              />
-              <button
-                type="button"
-                className="key sm"
-                style={{ width: 'fit-content' }}
-                onClick={() => update('steps', form.steps.filter((_, i) => i !== idx))}
-              >
-                Remove step
-              </button>
+          Preview Images (upload for carousel preview)
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={async (e) => {
+              const files = Array.from(e.target.files || [])
+              if (!files.length || !supabase) return
+              setSaving(true)
+              setError('')
+              try {
+                const uploaded: string[] = []
+                for (const file of files) {
+                  const signed = await adminFetch<{ bucket: string; path: string; token: string; publicUrl: string }>(
+                    '/media/sign',
+                    token,
+                    {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        filename: file.name,
+                        mime_type: file.type,
+                        size_bytes: file.size,
+                        bucket: 'media'
+                      })
+                    }
+                  )
+                  const { error: upErr } = await supabase.storage
+                    .from(signed.bucket)
+                    .uploadToSignedUrl(signed.path, signed.token, file)
+                  if (upErr) throw upErr
+                  uploaded.push(signed.publicUrl)
+                }
+                const nextImages = [...form.carousel_images, ...uploaded]
+                update('carousel_images', nextImages)
+                if (nextImages.length > 0 && !form.cover_url) {
+                  update('cover_url', nextImages[0])
+                }
+                setSuccess(`Uploaded ${uploaded.length} preview image(s).`)
+              } catch (err) {
+                setError((err as Error).message)
+              } finally {
+                setSaving(false)
+              }
+            }}
+          />
+          {form.carousel_images.length > 0 && (
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
+              {form.carousel_images.map((url, idx) => (
+                <div key={url + idx} style={{ display: 'grid', gap: '0.25rem', justifyItems: 'center' }}>
+                  <img
+                    src={url}
+                    alt={`Slide ${idx + 1}`}
+                    style={{ width: '100px', height: '72px', objectFit: 'cover', borderRadius: '8px', border: '1px solid var(--border)' }}
+                  />
+                  <div style={{ display: 'flex', gap: '0.25rem', fontSize: '12px' }}>
+                    <span>#{idx + 1}</span>
+                    {idx > 0 && (
+                      <button
+                        type="button"
+                        className="key sm"
+                        onClick={() => {
+                          const arr = [...form.carousel_images]
+                          ;[arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]
+                          update('carousel_images', arr)
+                        }}
+                      >
+                        ←
+                      </button>
+                    )}
+                    {idx < form.carousel_images.length - 1 && (
+                      <button
+                        type="button"
+                        className="key sm"
+                        onClick={() => {
+                          const arr = [...form.carousel_images]
+                          ;[arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]]
+                          update('carousel_images', arr)
+                        }}
+                      >
+                        →
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="key sm"
+                      onClick={() => update('carousel_images', form.carousel_images.filter((_, i) => i !== idx))}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </label>
+
+        <label className="field">
+          Download URL (PDF or Google Drive link)
+          <input className="input" placeholder="https://..." value={form.download_url} onChange={(e) => update('download_url', e.target.value)} />
+        </label>
+
+        <details style={{ border: '1px solid var(--divider)', borderRadius: '12px', padding: '0.85rem 1rem' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Optional / Advanced fields (Slug, Summary, Body, Cover, Steps)</summary>
+          <div style={{ display: 'grid', gap: '1rem', marginTop: '1rem' }}>
+            <label className="field">
+              Slug (leave blank to auto-generate)
+              <input className="input" value={form.slug} onChange={(e) => update('slug', e.target.value)} />
+            </label>
+
+            <label className="field">
+              Summary
+              <textarea className="textarea" value={form.summary} onChange={(e) => update('summary', e.target.value)} />
+            </label>
+
+            <label className="field">
+              Body (HTML)
+              <textarea className="textarea" style={{ minHeight: '140px' }} value={form.body} onChange={(e) => update('body', e.target.value)} />
+            </label>
+
+            <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+              <label className="field">
+                Cover Image URL
+                <input className="input" value={form.cover_url} onChange={(e) => update('cover_url', e.target.value)} />
+              </label>
+              <label className="field">
+                External Link URL
+                <input className="input" value={form.external_url} onChange={(e) => update('external_url', e.target.value)} />
+              </label>
+            </div>
+
+            <div>
+              <div className="keys" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                <strong>Steps</strong>
+                <button
+                  type="button"
+                  className="key sm"
+                  onClick={() => update('steps', [...form.steps, { title: '', detail: '' }])}
+                >
+                  + Add step
+                </button>
+              </div>
+              {form.steps.map((step, idx) => (
+                <div key={idx} className="card" style={{ marginBottom: '0.65rem', display: 'grid', gap: '0.5rem' }}>
+                  <input
+                    className="input"
+                    placeholder={`Step ${idx + 1} title`}
+                    value={step.title}
+                    onChange={(e) => {
+                      const next = [...form.steps]
+                      next[idx] = { ...next[idx], title: e.target.value }
+                      update('steps', next)
+                    }}
+                  />
+                  <textarea
+                    className="textarea"
+                    placeholder="Step detail"
+                    value={step.detail}
+                    onChange={(e) => {
+                      const next = [...form.steps]
+                      next[idx] = { ...next[idx], detail: e.target.value }
+                      update('steps', next)
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="key sm"
+                    style={{ width: 'fit-content' }}
+                    onClick={() => update('steps', form.steps.filter((_, i) => i !== idx))}
+                  >
+                    Remove step
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </details>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
           <input type="checkbox" checked={form.published} onChange={(e) => update('published', e.target.checked)} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
-import { apiGet, type Category, type Resource, type Series } from '../lib/api'
+import { useSearchParams } from 'react-router-dom'
+import { Download, Eye, X } from 'lucide-react'
+import { apiGet, trackEvent, type Category, type Resource, type Series } from '../lib/api'
 import { Loader } from '../components/Loader'
 import { SeoHead } from '../components/SeoHead'
 
@@ -21,6 +21,25 @@ export function ExplorePage() {
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [previewItem, setPreviewItem] = useState<Resource | null>(null)
+  const [slide, setSlide] = useState(0)
+
+  const previewSlides: string[] =
+    previewItem &&
+    Array.isArray((previewItem as Resource & { carousel_images?: string[] }).carousel_images) &&
+    ((previewItem as Resource & { carousel_images?: string[] }).carousel_images?.length ?? 0) > 0
+      ? (previewItem as Resource & { carousel_images?: string[] }).carousel_images!
+      : previewItem?.cover_url
+        ? [previewItem.cover_url]
+        : []
+
+  useEffect(() => {
+    if (!previewItem || previewSlides.length <= 1) return
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (prefersReduced) return
+    const id = window.setInterval(() => setSlide((s) => (s + 1) % previewSlides.length), 3500)
+    return () => window.clearInterval(id)
+  }, [previewItem, previewSlides.length])
 
   useEffect(() => {
     Promise.all([
@@ -196,10 +215,34 @@ export function ExplorePage() {
                 </div>
                 <h3>{item.title}</h3>
                 <p style={{ margin: 0, color: 'var(--muted)', flexGrow: 1 }}>{item.summary}</p>
-                <div>
-                  <Link className="key blue sm" to={`/explore/${item.slug}`}>
-                    Open <ArrowRight size={14} />
-                  </Link>
+                <div className="keys" style={{ gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    className="key blue sm"
+                    onClick={() => {
+                      setSlide(0)
+                      setPreviewItem(item)
+                      trackEvent({ event_type: 'view', resource_id: item.id })
+                    }}
+                  >
+                    <Eye size={14} /> Preview
+                  </button>
+                  {(item.download_url || item.external_url) && (
+                    <a
+                      className="key lime sm"
+                      href={item.download_url || item.external_url || '#'}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() =>
+                        trackEvent({
+                          event_type: item.download_url ? 'download' : 'outbound_click',
+                          resource_id: item.id
+                        })
+                      }
+                    >
+                      <Download size={14} /> Download
+                    </a>
+                  )}
                 </div>
               </article>
             ))}
@@ -217,6 +260,79 @@ export function ExplorePage() {
             </div>
           )}
         </>
+      )}
+
+      {previewItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewItem.title}
+          onClick={() => setPreviewItem(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 100,
+            background: 'rgba(11, 27, 85, 0.72)',
+            display: 'grid',
+            placeItems: 'center',
+            padding: '1rem'
+          }}
+        >
+          <div
+            className="card"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: 'min(680px, 100%)', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', display: 'grid', gap: '1rem' }}
+          >
+            <div className="keys" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ margin: 0 }}>{previewItem.title}</h2>
+              <button type="button" className="key sm" aria-label="Close preview" onClick={() => setPreviewItem(null)}>
+                <X size={16} />
+              </button>
+            </div>
+
+            {previewSlides.length > 0 ? (
+              <div style={{ display: 'grid', gap: '0.75rem', background: 'var(--bg)', padding: '0.75rem', borderRadius: '14px', border: '1px solid var(--border)' }}>
+                <img
+                  src={previewSlides[slide]}
+                  alt={`${previewItem.title} — slide ${slide + 1}`}
+                  style={{ width: '100%', maxHeight: '520px', objectFit: 'contain', borderRadius: '8px', display: 'block' }}
+                />
+                {previewSlides.length > 1 && (
+                  <div className="keys" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <button type="button" className="key sm" onClick={() => setSlide((s) => (s - 1 + previewSlides.length) % previewSlides.length)}>
+                      ← Prev
+                    </button>
+                    <span style={{ fontSize: '14px', fontWeight: 600 }}>{slide + 1} / {previewSlides.length}</span>
+                    <button type="button" className="key sm" onClick={() => setSlide((s) => (s + 1) % previewSlides.length)}>
+                      Next →
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p style={{ color: 'var(--muted)', margin: 0 }}>{previewItem.summary || 'No preview images uploaded yet.'}</p>
+            )}
+
+            {(previewItem.download_url || previewItem.external_url) && (
+              <div>
+                <a
+                  className="key lime"
+                  href={previewItem.download_url || previewItem.external_url || '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() =>
+                    trackEvent({
+                      event_type: previewItem.download_url ? 'download' : 'outbound_click',
+                      resource_id: previewItem.id
+                    })
+                  }
+                >
+                  <Download size={16} /> Download
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   )

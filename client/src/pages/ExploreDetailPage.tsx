@@ -26,6 +26,31 @@ export function ExploreDetailPage() {
       .finally(() => setLoading(false))
   }, [slug])
 
+  const [slide, setSlide] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  const slides: string[] =
+    Array.isArray((item as Resource & { carousel_images?: string[] } | null)?.carousel_images) &&
+    ((item as Resource & { carousel_images?: string[] }).carousel_images?.length ?? 0) > 0
+      ? (item as Resource & { carousel_images?: string[] }).carousel_images!
+      : item?.cover_url
+        ? [item.cover_url]
+        : []
+
+  useEffect(() => {
+    setSlide(0)
+  }, [slug])
+
+  useEffect(() => {
+    if (slides.length <= 1 || paused) return
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (prefersReduced) return
+    const id = window.setInterval(() => {
+      setSlide((s) => (s + 1) % slides.length)
+    }, 3500)
+    return () => window.clearInterval(id)
+  }, [slides.length, paused])
+
   if (loading) {
     return (
       <div className="section container">
@@ -74,20 +99,54 @@ export function ExploreDetailPage() {
           <p style={{ fontSize: '1.08rem', color: 'var(--muted)', marginTop: '0.6rem' }}>{item.summary}</p>
         )}
 
-        {item.cover_url && (
-          <img
-            src={item.cover_url}
-            alt={item.title}
-            loading="lazy"
+        {slides.length > 0 && (
+          <div
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
             style={{
-              width: '100%',
-              maxHeight: '420px',
-              objectFit: 'cover',
-              borderRadius: '12px',
-              border: '2px solid var(--navy)',
-              margin: '1.25rem 0'
+              margin: '1.25rem 0',
+              background: 'var(--bg)',
+              border: '2px solid var(--border)',
+              borderRadius: '16px',
+              padding: '1rem',
+              display: 'grid',
+              gap: '0.75rem'
             }}
-          />
+          >
+            <img
+              src={slides[slide]}
+              alt={`${item.title} — slide ${slide + 1}`}
+              style={{
+                width: '100%',
+                maxHeight: '620px',
+                objectFit: 'contain',
+                borderRadius: '10px',
+                display: 'block',
+                marginInline: 'auto'
+              }}
+            />
+            {slides.length > 1 && (
+              <div className="keys" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="key sm"
+                  onClick={() => setSlide((s) => (s - 1 + slides.length) % slides.length)}
+                >
+                  ← Prev
+                </button>
+                <span style={{ fontSize: '14px', fontWeight: 600 }}>
+                  {slide + 1} / {slides.length}
+                </span>
+                <button
+                  type="button"
+                  className="key sm"
+                  onClick={() => setSlide((s) => (s + 1) % slides.length)}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+          </div>
         )}
 
         {item.body && (

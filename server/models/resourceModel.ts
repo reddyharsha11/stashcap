@@ -70,6 +70,9 @@ export function parseResourceInput(body: Record<string, unknown>) {
     series_id: body.series_id ? String(body.series_id) : null,
     day_number,
     cover_url,
+    carousel_images: Array.isArray(body.carousel_images)
+      ? body.carousel_images.map((u) => String(u).trim()).filter(Boolean)
+      : [],
     external_url,
     download_url,
     published,
