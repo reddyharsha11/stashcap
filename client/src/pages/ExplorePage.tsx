@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Download, Eye, X } from 'lucide-react'
 import { apiGet, trackEvent, type Category, type Resource, type Series } from '../lib/api'
-import { Loader } from '../components/Loader'
+import { SkeletonCards } from '../components/Loader'
 import { SeoHead } from '../components/SeoHead'
 
 export function ExplorePage() {
@@ -192,7 +192,7 @@ export function ExplorePage() {
       {error && <div className="error-banner" role="alert" style={{ marginBottom: '1rem' }}>{error}</div>}
 
       {loading ? (
-        <Loader label="Loading resources…" />
+        <SkeletonCards count={6} />
       ) : items.length === 0 ? (
         <div className="card">
           <p style={{ marginTop: 0 }}>No resources match those filters.</p>

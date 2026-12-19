@@ -6,6 +6,8 @@ import { Loader } from '../components/Loader'
 import { AdminForgotPasswordPage, AdminLoginPage, AdminResetPasswordPage } from './AdminAuth'
 import { AdminLayout } from './AdminLayout'
 import { AdminDashboard } from './AdminDashboard'
+import { AdminAnalytics } from './AdminAnalytics'
+import { AdminAboutLinks } from './AdminAboutLinks'
 import { AdminResourceEditor, AdminResourcesList } from './AdminResources'
 import { AdminSeriesEditor, AdminSeriesList } from './AdminSeries'
 import {
@@ -77,7 +79,14 @@ export default function AdminRouter() {
         <Route path="hero" element={<AdminHeroPage token={token} />} />
         <Route path="featured" element={<AdminFeaturedPage token={token} />} />
         <Route path="pages" element={<AdminPagesEditor token={token} />} />
-        <Route path="analytics" element={<AdminAnalyticsPage token={token} />} />
+        <Route
+          path="analytics"
+          element={role === 'admin' ? <AdminAnalytics token={token} /> : <Navigate to="/admin" replace />}
+        />
+        <Route
+          path="about-links"
+          element={role === 'admin' ? <AdminAboutLinks token={token} /> : <Navigate to="/admin" replace />}
+        />
         <Route path="profile" element={<AdminProfilePage token={token} />} />
         <Route
           path="users"

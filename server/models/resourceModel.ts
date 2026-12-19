@@ -73,6 +73,10 @@ export function parseResourceInput(body: Record<string, unknown>) {
     carousel_images: Array.isArray(body.carousel_images)
       ? body.carousel_images.map((u) => String(u).trim()).filter(Boolean)
       : [],
+    seo_title: body.seo_title ? String(body.seo_title).trim().slice(0, 70) : null,
+    seo_description: body.seo_description ? String(body.seo_description).trim().slice(0, 200) : null,
+    og_image_url: body.og_image_url ? String(body.og_image_url).trim() : null,
+    noindex: Boolean(body.noindex),
     external_url,
     download_url,
     published,

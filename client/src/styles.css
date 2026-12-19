@@ -1122,3 +1122,67 @@ img {
     display: none;
   }
 }
+
+@keyframes stashShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-line {
+  background: linear-gradient(90deg, #E6ECFA 25%, #F3F6FD 50%, #E6ECFA 75%);
+  background-size: 200% 100%;
+  border-radius: 8px;
+  animation: stashShimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line {
+    animation: none;
+  }
+}
+
+.about-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.about-person-compact {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 1.25rem;
+  align-items: end;
+}
+
+@media (max-width: 860px) {
+  .about-two-col,
+  .about-person-compact {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}
+
+.easter-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 0.3rem 0.65rem;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.easter-star-btn:hover .easter-tooltip,
+.easter-star-btn:focus-visible .easter-tooltip {
+  opacity: 1;
+}

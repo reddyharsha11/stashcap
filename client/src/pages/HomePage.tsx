@@ -9,7 +9,7 @@ import {
   type SiteSettings
 } from '../lib/api'
 import { localMedia } from '../lib/assets'
-import { Loader } from '../components/Loader'
+import { SkeletonCards } from '../components/Loader'
 import { SeoHead } from '../components/SeoHead'
 
 function renderHighlightedHeadline(headline: string, word: string) {
@@ -91,9 +91,9 @@ export function HomePage({
     'Techniques, tools, and downloadable kits shared on Instagram—organised by series and by day so you can actually find and use them.'
 
   const igUrl =
-    settings?.instagram_url || import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com/likith.creates'
+    settings?.instagram_url || import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com/ft.likithh'
   const handle =
-    settings?.instagram_handle || igUrl.replace(/\/+$/, '').split('/').pop() || 'likith.creates'
+    settings?.instagram_handle || igUrl.replace(/\/+$/, '').split('/').pop() || 'ft.likithh'
   const aboutTags = settings?.about_tags?.length
     ? settings.about_tags.slice(0, 3)
     : ['Series-organised', 'Creator-tested', 'Ready to use']
@@ -156,7 +156,7 @@ export function HomePage({
               <button type="button" className="key sm" onClick={loadHome}>Try again</button>
             </div>
           ) : loading ? (
-            <Loader label="Loading series…" />
+            <SkeletonCards count={3} />
           ) : seriesList.length === 0 ? (
             <div className="card">
               <p style={{ margin: 0 }}>No series published yet. Check back soon!</p>

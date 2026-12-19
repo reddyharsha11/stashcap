@@ -5,7 +5,7 @@ import { SeoHead } from '../components/SeoHead'
 
 export function WorkPage({ settings }: { settings: SiteSettings | null }) {
   const igUrl =
-    settings?.instagram_url || import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com/likith.creates'
+    settings?.instagram_url || import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com/ft.likithh'
 
   return (
     <div className="section container">

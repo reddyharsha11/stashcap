@@ -79,6 +79,13 @@ export interface SiteSettings {
   seo_title: string
   seo_description: string
   og_image_url: string
+  about_likith_instagram_handle?: string
+  about_likith_instagram_url?: string
+  about_harsha_linkedin_url?: string
+  about_likith_portrait?: string
+  about_harsha_portrait?: string
+  about_likith_title?: string
+  about_harsha_title?: string
 }
 
 export interface HeroSettings {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { adminFetch, supabase, type Category, type Resource, type ResourceStep, type Series } from '../lib/api'
-import { Loader } from '../components/Loader'
+import { Loader, SkeletonTable } from '../components/Loader'
 import { SeoHead } from '../components/SeoHead'
 import { useUnsavedChanges } from './useUnsavedChanges'
 
@@ -109,7 +109,7 @@ export function AdminResourcesList({ token }: { token: string }) {
       {success && <div className="success-banner" role="status">{success}</div>}
 
       {loading ? (
-        <Loader label="Loading resources…" />
+        <SkeletonTable rows={6} />
       ) : items.length === 0 ? (
         <div className="card"><p style={{ margin: 0 }}>No resources found.</p></div>
       ) : (

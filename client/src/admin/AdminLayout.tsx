@@ -29,6 +29,8 @@ export function AdminLayout({ role, email }: AdminLayoutProps) {
         <NavLink to="/admin/series">Series</NavLink>
         <NavLink to="/admin/categories">Categories</NavLink>
         <NavLink to="/admin/media">Media</NavLink>
+        {role === 'admin' && <NavLink to="/admin/analytics">Analytics</NavLink>}
+        {role === 'admin' && <NavLink to="/admin/about-links">About Links</NavLink>}
         {role === 'admin' && <NavLink to="/admin/users">Users</NavLink>}
         <NavLink to="/admin/profile">Profile</NavLink>
 

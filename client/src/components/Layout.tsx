@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, Play, X } from 'lucide-react'
+import { trackAnalyticsEvent } from '../lib/analytics'
 import type { SiteSettings } from '../lib/api'
 
 function StashcapMark({ dark = false }: { dark?: boolean }) {
@@ -49,9 +50,9 @@ export function PublicLayout({ settings }: { settings: SiteSettings | null }) {
   const navigate = useNavigate()
 
   const igUrl =
-    settings?.instagram_url || import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com/likith.creates'
+    settings?.instagram_url || import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com/ft.likithh'
   const handle =
-    settings?.instagram_handle || igUrl.replace(/\/+$/, '').split('/').pop() || 'likith.creates'
+    settings?.instagram_handle || igUrl.replace(/\/+$/, '').split('/').pop() || 'ft.likithh'
 
   // Slowly sweep lime light across wordmark on touch devices
   useEffect(() => {
@@ -82,6 +83,10 @@ export function PublicLayout({ settings }: { settings: SiteSettings | null }) {
     }
     navigate('/explore')
   }
+
+  useEffect(() => {
+    trackAnalyticsEvent({ event_type: 'view', path: location.pathname })
+  }, [location.pathname])
 
   const onWordmarkMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = svgRef.current?.getBoundingClientRect()
